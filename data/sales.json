@@ -1,0 +1,7 @@
+[
+    { "product": "Laptop",    "sales": 120 },
+    { "product": "Phone",     "sales": 200 },
+    { "product": "Tablet",    "sales": 80 },
+    { "product": "Watch",     "sales": 150 },
+    { "product": "Headphone", "sales": 95 }
+]

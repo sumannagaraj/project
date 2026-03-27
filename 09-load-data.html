@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Experiment 9 – Load CSV/JSON Data</title>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            background: #f5f5f5;
+            padding: 20px;
+        }
+        h1 { color: #333; }
+        h2 { color: #555; margin-top: 30px; }
+        svg { background: #fff; border: 1px solid #ccc; display: block; margin: 10px auto; }
+        .note {
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            padding: 10px 15px;
+            border-radius: 5px;
+            display: inline-block;
+            margin: 10px 0;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Experiment 9: Load CSV/JSON Data</h1>
+    <p>Loading external data files and visualizing them as charts</p>
+
+    <h2>Chart from JSON Data</h2>
+    <svg id="json-chart" width="600" height="300"></svg>
+
+    <h2>Chart from CSV Data</h2>
+    <svg id="csv-chart" width="600" height="300"></svg>
+
+    <script>
+        // ── Common chart settings ────────────────────────
+        var svgWidth = 600, svgHeight = 300;
+        var margin = { top: 20, right: 20, bottom: 40, left: 60 };
+        var width  = svgWidth - margin.left - margin.right;
+        var height = svgHeight - margin.top - margin.bottom;
+        var colors = ["#4CAF50", "#2196F3", "#FF9800", "#9C27B0", "#F44336"];
+
+        // ── Function to draw a bar chart ─────────────────
+        function drawChart(svgId, data) {
+            var svg = d3.select(svgId);
+            var chart = svg.append("g")
+                .attr("transform", "translate(" + margin.left + "," + margin.top + ")");
+
+            var xScale = d3.scaleBand()
+                .domain(data.map(function(d) { return d.product; }))
+                .range([0, width])
+                .padding(0.3);
+
+            var yScale = d3.scaleLinear()
+                .domain([0, d3.max(data, function(d) { return +d.sales; }) + 20])
+                .range([height, 0]);
+
+            // X axis
+            chart.append("g")
+                .attr("transform", "translate(0," + height + ")")
+                .call(d3.axisBottom(xScale));
+
+            // Y axis
+            chart.append("g")
+                .call(d3.axisLeft(yScale));
+
+            // Bars
+            chart.selectAll("rect")
+                .data(data)
+                .enter()
+                .append("rect")
+                .attr("x", function(d) { return xScale(d.product); })
+                .attr("y", function(d) { return yScale(+d.sales); })
+                .attr("width", xScale.bandwidth())
+                .attr("height", function(d) { return height - yScale(+d.sales); })
+                .attr("fill", function(d, i) { return colors[i]; })
+                .attr("rx", 4);
+
+            // Value labels
+            chart.selectAll("text.val")
+                .data(data)
+                .enter()
+                .append("text")
+                .attr("class", "val")
+                .attr("x", function(d) { return xScale(d.product) + xScale.bandwidth() / 2; })
+                .attr("y", function(d) { return yScale(+d.sales) - 5; })
+                .attr("text-anchor", "middle")
+                .attr("font-size", "13px")
+                .attr("font-weight", "bold")
+                .text(function(d) { return d.sales; });
+        }
+
+        // ── 1. Load JSON file ────────────────────────────
+        d3.json("data/sales.json").then(function(data) {
+            console.log("JSON data loaded:", data);
+            drawChart("#json-chart", data);
+        }).catch(function(error) {
+            console.error("Error loading JSON:", error);
+            d3.select("#json-chart").append("text")
+                .attr("x", 300).attr("y", 150)
+                .attr("text-anchor", "middle")
+                .attr("fill", "red")
+                .text("Error loading JSON. Use a local server!");
+        });
+
+        // ── 2. Load CSV file ─────────────────────────────
+        d3.csv("data/sales.csv").then(function(data) {
+            console.log("CSV data loaded:", data);
+            drawChart("#csv-chart", data);
+        }).catch(function(error) {
+            console.error("Error loading CSV:", error);
+            d3.select("#csv-chart").append("text")
+                .attr("x", 300).attr("y", 150)
+                .attr("text-anchor", "middle")
+                .attr("fill", "red")
+                .text("Error loading CSV. Use a local server!");
+        });
+    </script>
+
+</body>
+</html>

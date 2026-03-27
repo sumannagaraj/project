@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Experiment 11 – GeoJSON Map</title>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            background: #f5f5f5;
+            padding: 20px;
+        }
+        h1 { color: #333; }
+        svg { background: #e8f4f8; border: 1px solid #ccc; }
+        .country {
+            fill: #4CAF50;
+            stroke: #fff;
+            stroke-width: 0.5;
+        }
+        .country:hover {
+            fill: #FF9800;
+            cursor: pointer;
+        }
+        .tooltip {
+            position: absolute;
+            background: rgba(0,0,0,0.8);
+            color: #fff;
+            padding: 6px 10px;
+            border-radius: 4px;
+            font-size: 13px;
+            pointer-events: none;
+            opacity: 0;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Experiment 11: GeoJSON Map</h1>
+    <p>Displaying geographical data (world countries) using GeoJSON and D3.js</p>
+
+    <div class="tooltip" id="tooltip"></div>
+    <svg id="map" width="900" height="500"></svg>
+
+    <script>
+        // ── Dimensions ───────────────────────────────────
+        var width = 900, height = 500;
+        var svg = d3.select("#map");
+        var tooltip = d3.select("#tooltip");
+
+        // ── Map projection ───────────────────────────────
+        // Converts latitude/longitude to x/y screen coordinates
+        var projection = d3.geoNaturalEarth1()     // Natural Earth projection
+            .scale(150)                              // Zoom level
+            .translate([width / 2, height / 2]);     // Center the map
+
+        // ── Path generator ───────────────────────────────
+        // Converts GeoJSON shapes into SVG path strings
+        var path = d3.geoPath().projection(projection);
+
+        // ── Draw map outline (graticule) ─────────────────
+        var graticule = d3.geoGraticule();
+        svg.append("path")
+            .datum(graticule())
+            .attr("d", path)
+            .attr("fill", "none")
+            .attr("stroke", "#ccc")
+            .attr("stroke-width", 0.5);
+
+        // ── Load world GeoJSON data from online source ───
+        var geoJsonUrl = "https://raw.githubusercontent.com/holtzy/D3-graph-gallery/master/DATA/world.geojson";
+
+        d3.json(geoJsonUrl).then(function(worldData) {
+
+            // Color scale based on a random value for demo
+            var colorScale = d3.scaleOrdinal(d3.schemeTableau10);
+
+            // Draw each country as a path
+            svg.selectAll("path.country")
+                .data(worldData.features)
+                .enter()
+                .append("path")
+                .attr("class", "country")
+                .attr("d", path)                    // Generate path from GeoJSON
+                .attr("fill", function(d, i) {
+                    return colorScale(i % 10);     // Assign colors
+                })
+                .on("mouseover", function(event, d) {
+                    tooltip
+                        .style("opacity", 1)
+                        .html("<strong>" + d.properties.name + "</strong>");
+                    d3.select(this).attr("stroke-width", 2).attr("stroke", "#333");
+                })
+                .on("mousemove", function(event) {
+                    tooltip
+                        .style("left", (event.pageX + 10) + "px")
+                        .style("top", (event.pageY - 25) + "px");
+                })
+                .on("mouseout", function() {
+                    tooltip.style("opacity", 0);
+                    d3.select(this).attr("stroke-width", 0.5).attr("stroke", "#fff");
+                });
+
+        }).catch(function(error) {
+            console.error("Error loading GeoJSON:", error);
+            svg.append("text")
+                .attr("x", width / 2).attr("y", height / 2)
+                .attr("text-anchor", "middle")
+                .attr("fill", "red")
+                .attr("font-size", "16px")
+                .text("Error loading map data. Check your internet connection.");
+        });
+    </script>
+
+</body>
+</html>

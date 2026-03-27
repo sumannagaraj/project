@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Experiment 12 – Interactive Dashboard</title>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: Arial, sans-serif;
+            background: #f0f2f5;
+            padding: 20px;
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 5px;
+        }
+        p.subtitle {
+            text-align: center;
+            color: #777;
+            margin-bottom: 20px;
+        }
+
+        /* Dashboard layout */
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+        .card {
+            background: #fff;
+            border-radius: 10px;
+            padding: 15px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .card h2 {
+            font-size: 16px;
+            color: #555;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+        svg { display: block; margin: 0 auto; }
+
+        /* Highlight effect */
+        .bar-highlight { opacity: 0.6; }
+        .active-bar { opacity: 1; stroke: #333; stroke-width: 2; }
+        .active-slice { stroke: #333; stroke-width: 3; }
+
+        /* Info panel */
+        .info-panel {
+            text-align: center;
+            padding: 20px;
+            background: #e3f2fd;
+            border-radius: 10px;
+            font-size: 18px;
+            grid-column: 1 / -1;
+        }
+        .info-panel .value { font-size: 32px; font-weight: bold; color: #2196F3; }
+    </style>
+</head>
+<body>
+
+    <h1>Experiment 12: Interactive Dashboard</h1>
+    <p class="subtitle">Click on a bar or pie slice to update all charts interactively</p>
+
+    <!-- Info panel that updates on click -->
+    <div class="dashboard">
+
+        <div class="info-panel" id="info">
+            <p>Click on any bar or pie slice</p>
+            <p class="value" id="info-value">—</p>
+            <p id="info-label">Select a category to see details</p>
+        </div>
+
+        <!-- Bar Chart Card -->
+        <div class="card">
+            <h2>📊 Sales by Category (Bar Chart)</h2>
+            <svg id="bar-chart" width="450" height="280"></svg>
+        </div>
+
+        <!-- Pie Chart Card -->
+        <div class="card">
+            <h2>🥧 Sales Distribution (Pie Chart)</h2>
+            <svg id="pie-chart" width="450" height="280"></svg>
+        </div>
+
+        <!-- Line Chart Card (spans full width) -->
+        <div class="card" style="grid-column: 1 / -1;">
+            <h2>📈 Monthly Trend (Line Chart)</h2>
+            <svg id="line-chart" width="940" height="250"></svg>
+        </div>
+    </div>
+
+    <script>
+        // ══════════════════════════════════════════════════
+        //  SHARED DATA
+        // ══════════════════════════════════════════════════
+        var data = [
+            { category: "Electronics", sales: 120, trend: [20,35,50,40,60,80,90,65,75,100,110,120] },
+            { category: "Clothing",    sales: 85,  trend: [10,15,25,30,35,40,50,55,60,70,75,85]   },
+            { category: "Food",        sales: 200, trend: [50,60,80,90,100,130,150,160,170,180,190,200] },
+            { category: "Books",       sales: 60,  trend: [5,10,15,20,25,30,35,40,45,50,55,60]    },
+            { category: "Sports",      sales: 95,  trend: [15,20,30,35,45,55,60,65,70,80,85,95]   }
+        ];
+
+        var colors = ["#4CAF50", "#2196F3", "#FF9800", "#9C27B0", "#F44336"];
+        var months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+
+        // Track which category is selected
+        var selectedIndex = -1;
+
+        // ══════════════════════════════════════════════════
+        //  1. BAR CHART
+        // ══════════════════════════════════════════════════
+        (function() {
+            var svg = d3.select("#bar-chart");
+            var margin = { top: 10, right: 10, bottom: 30, left: 50 };
+            var w = 450 - margin.left - margin.right;
+            var h = 280 - margin.top - margin.bottom;
+            var chart = svg.append("g")
+                .attr("transform", "translate(" + margin.left + "," + margin.top + ")");
+
+            var x = d3.scaleBand().domain(data.map(function(d){return d.category;}))
+                .range([0,w]).padding(0.3);
+            var y = d3.scaleLinear().domain([0,220]).range([h,0]);
+
+            chart.append("g").attr("transform","translate(0,"+h+")").call(d3.axisBottom(x));
+            chart.append("g").call(d3.axisLeft(y));
+
+            chart.selectAll("rect").data(data).enter().append("rect")
+                .attr("x", function(d){return x(d.category);})
+                .attr("y", function(d){return y(d.sales);})
+                .attr("width", x.bandwidth())
+                .attr("height", function(d){return h - y(d.sales);})
+                .attr("fill", function(d,i){return colors[i];})
+                .attr("rx", 4)
+                .attr("class", "bar")
+                .style("cursor", "pointer")
+                .on("click", function(event, d) {
+                    var idx = data.indexOf(d);
+                    selectCategory(idx);
+                });
+        })();
+
+        // ══════════════════════════════════════════════════
+        //  2. PIE CHART
+        // ══════════════════════════════════════════════════
+        (function() {
+            var svg = d3.select("#pie-chart");
+            var w = 450, h = 280, r = Math.min(w,h)/2 - 20;
+            var g = svg.append("g").attr("transform","translate("+w/2+","+h/2+")");
+
+            var pie = d3.pie().value(function(d){return d.sales;}).sort(null);
+            var arc = d3.arc().innerRadius(0).outerRadius(r);
+            var labelArc = d3.arc().innerRadius(r*0.55).outerRadius(r*0.55);
+
+            g.selectAll("path").data(pie(data)).enter().append("path")
+                .attr("d", arc)
+                .attr("fill", function(d,i){return colors[i];})
+                .attr("stroke","#fff").attr("stroke-width",2)
+                .attr("class","slice")
+                .style("cursor","pointer")
+                .on("click", function(event, d) {
+                    var idx = data.indexOf(d.data);
+                    selectCategory(idx);
+                });
+
+            g.selectAll("text").data(pie(data)).enter().append("text")
+                .attr("transform", function(d){return "translate("+labelArc.centroid(d)+")";})
+                .attr("text-anchor","middle").attr("font-size","11px").attr("fill","#fff")
+                .text(function(d){return d.data.category;});
+        })();
+
+        // ══════════════════════════════════════════════════
+        //  3. LINE CHART (updates when category is selected)
+        // ══════════════════════════════════════════════════
+        var lineChartGroup;
+        (function() {
+            var svg = d3.select("#line-chart");
+            var margin = { top: 10, right: 20, bottom: 30, left: 50 };
+            var w = 940 - margin.left - margin.right;
+            var h = 250 - margin.top - margin.bottom;
+            lineChartGroup = svg.append("g")
+                .attr("transform","translate(" + margin.left + "," + margin.top + ")");
+
+            var x = d3.scalePoint().domain(months).range([0,w]);
+            var y = d3.scaleLinear().domain([0,220]).range([h,0]);
+
+            lineChartGroup.append("g").attr("transform","translate(0,"+h+")").call(d3.axisBottom(x));
+            lineChartGroup.append("g").call(d3.axisLeft(y));
+
+            // Store scales for update
+            lineChartGroup.xScale = x;
+            lineChartGroup.yScale = y;
+            lineChartGroup.h = h;
+
+            // Draw all trend lines initially
+            var line = d3.line()
+                .x(function(d,i){return x(months[i]);})
+                .y(function(d){return y(d);})
+                .curve(d3.curveMonotoneX);
+
+            data.forEach(function(d, i) {
+                lineChartGroup.append("path")
+                    .datum(d.trend)
+                    .attr("class", "trend-line trend-line-" + i)
+                    .attr("fill", "none")
+                    .attr("stroke", colors[i])
+                    .attr("stroke-width", 2.5)
+                    .attr("d", line);
+            });
+        })();
+
+        // ══════════════════════════════════════════════════
+        //  INTERACTIVITY: Select a category
+        // ══════════════════════════════════════════════════
+        function selectCategory(idx) {
+            selectedIndex = idx;
+            var d = data[idx];
+
+            // Update info panel
+            d3.select("#info-value").text(d.sales + " units");
+            d3.select("#info-label").text("Category: " + d.category);
+            d3.select(".info-panel").style("background", colors[idx] + "22")
+                .style("border-left", "5px solid " + colors[idx]);
+
+            // Highlight bar
+            d3.selectAll(".bar")
+                .attr("opacity", function(d2, i) { return i === idx ? 1 : 0.3; })
+                .attr("stroke", function(d2, i) { return i === idx ? "#333" : "none"; })
+                .attr("stroke-width", function(d2, i) { return i === idx ? 2 : 0; });
+
+            // Highlight pie slice
+            d3.selectAll(".slice")
+                .attr("opacity", function(d2, i) { return i === idx ? 1 : 0.3; })
+                .attr("stroke", function(d2, i) { return i === idx ? "#333" : "#fff"; })
+                .attr("stroke-width", function(d2, i) { return i === idx ? 3 : 2; });
+
+            // Highlight trend line
+            d3.selectAll("[class^='trend-line']")
+                .attr("stroke-width", function(d2, i) { return i === idx ? 4 : 1; })
+                .attr("opacity", function(d2, i) { return i === idx ? 1 : 0.2; });
+        }
+    </script>
+
+</body>
+</html>

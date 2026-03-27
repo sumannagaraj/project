@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Experiment 1 – Basic SVG Shapes with D3.js</title>
+
+    <!-- Load D3.js from CDN (no installation needed) -->
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            background: #f5f5f5;
+            padding: 20px;
+        }
+        h1 { color: #333; }
+        svg { background: #fff; border: 1px solid #ccc; }
+    </style>
+</head>
+<body>
+
+    <h1>Experiment 1: Basic SVG Shapes</h1>
+    <p>Drawing a circle, rectangle, line, and ellipse using D3.js</p>
+
+    <!-- D3.js will draw inside this SVG -->
+    <svg id="canvas" width="600" height="400"></svg>
+
+    <script>
+        // Select the SVG element
+        var svg = d3.select("#canvas");
+
+        // ── 1. Draw a Rectangle ──────────────────────────
+        svg.append("rect")              // Add a <rect> element
+            .attr("x", 50)              // X position (top-left corner)
+            .attr("y", 50)              // Y position (top-left corner)
+            .attr("width", 150)         // Width of rectangle
+            .attr("height", 100)        // Height of rectangle
+            .attr("fill", "#4CAF50")    // Fill color (green)
+            .attr("stroke", "#333")     // Border color
+            .attr("stroke-width", 2);   // Border thickness
+
+        // Add label for rectangle
+        svg.append("text")
+            .attr("x", 125).attr("y", 180)
+            .attr("text-anchor", "middle")
+            .text("Rectangle");
+
+        // ── 2. Draw a Circle ─────────────────────────────
+        svg.append("circle")            // Add a <circle> element
+            .attr("cx", 350)            // Center X position
+            .attr("cy", 100)            // Center Y position
+            .attr("r", 60)              // Radius
+            .attr("fill", "#2196F3")    // Fill color (blue)
+            .attr("stroke", "#333")
+            .attr("stroke-width", 2);
+
+        // Add label for circle
+        svg.append("text")
+            .attr("x", 350).attr("y", 180)
+            .attr("text-anchor", "middle")
+            .text("Circle");
+
+        // ── 3. Draw a Line ───────────────────────────────
+        svg.append("line")              // Add a <line> element
+            .attr("x1", 50)             // Start X
+            .attr("y1", 250)            // Start Y
+            .attr("x2", 250)            // End X
+            .attr("y2", 350)            // End Y
+            .attr("stroke", "#FF5722")  // Line color (orange)
+            .attr("stroke-width", 4);   // Line thickness
+
+        // Add label for line
+        svg.append("text")
+            .attr("x", 150).attr("y", 380)
+            .attr("text-anchor", "middle")
+            .text("Line");
+
+        // ── 4. Draw an Ellipse ───────────────────────────
+        svg.append("ellipse")           // Add an <ellipse> element
+            .attr("cx", 430)            // Center X
+            .attr("cy", 300)            // Center Y
+            .attr("rx", 90)             // Horizontal radius
+            .attr("ry", 50)             // Vertical radius
+            .attr("fill", "#FF9800")    // Fill color (amber)
+            .attr("stroke", "#333")
+            .attr("stroke-width", 2);
+
+        // Add label for ellipse
+        svg.append("text")
+            .attr("x", 430).attr("y", 380)
+            .attr("text-anchor", "middle")
+            .text("Ellipse");
+    </script>
+
+</body>
+</html>

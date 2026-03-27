@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Experiment 5 – Line Chart (Time Series)</title>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            background: #f5f5f5;
+            padding: 20px;
+        }
+        h1 { color: #333; }
+        svg { background: #fff; border: 1px solid #ccc; }
+        .line-path {
+            fill: none;
+            stroke: #2196F3;
+            stroke-width: 3;
+        }
+        .dot {
+            fill: #2196F3;
+            stroke: #fff;
+            stroke-width: 2;
+        }
+        .axis text { font-size: 12px; }
+    </style>
+</head>
+<body>
+
+    <h1>Experiment 5: Line Chart (Time Series)</h1>
+    <p>Monthly sales data plotted using scales and axes</p>
+
+    <svg id="chart" width="700" height="400"></svg>
+
+    <script>
+        // ── Time-series data (month, sales) ──────────────
+        var data = [
+            { month: "Jan", sales: 30 },
+            { month: "Feb", sales: 45 },
+            { month: "Mar", sales: 60 },
+            { month: "Apr", sales: 50 },
+            { month: "May", sales: 75 },
+            { month: "Jun", sales: 65 },
+            { month: "Jul", sales: 85 },
+            { month: "Aug", sales: 70 },
+            { month: "Sep", sales: 90 },
+            { month: "Oct", sales: 80 },
+            { month: "Nov", sales: 95 },
+            { month: "Dec", sales: 100 }
+        ];
+
+        // ── Dimensions ───────────────────────────────────
+        var svgWidth = 700, svgHeight = 400;
+        var margin = { top: 30, right: 30, bottom: 50, left: 60 };
+        var width  = svgWidth - margin.left - margin.right;
+        var height = svgHeight - margin.top - margin.bottom;
+
+        var svg = d3.select("#chart");
+        var chart = svg.append("g")
+            .attr("transform", "translate(" + margin.left + "," + margin.top + ")");
+
+        // ── X Scale (point scale for months) ─────────────
+        var xScale = d3.scalePoint()
+            .domain(data.map(function(d) { return d.month; }))
+            .range([0, width]);
+
+        // ── Y Scale (linear for sales) ───────────────────
+        var yScale = d3.scaleLinear()
+            .domain([0, 110])
+            .range([height, 0]);
+
+        // ── X Axis ───────────────────────────────────────
+        chart.append("g")
+            .attr("transform", "translate(0," + height + ")")
+            .call(d3.axisBottom(xScale));
+
+        // X axis label
+        chart.append("text")
+            .attr("x", width / 2)
+            .attr("y", height + 40)
+            .attr("text-anchor", "middle")
+            .attr("font-size", "14px")
+            .text("Month");
+
+        // ── Y Axis ───────────────────────────────────────
+        chart.append("g")
+            .call(d3.axisLeft(yScale));
+
+        // Y axis label
+        chart.append("text")
+            .attr("transform", "rotate(-90)")
+            .attr("x", -height / 2)
+            .attr("y", -45)
+            .attr("text-anchor", "middle")
+            .attr("font-size", "14px")
+            .text("Sales");
+
+        // ── Line generator ───────────────────────────────
+        var line = d3.line()
+            .x(function(d) { return xScale(d.month); })
+            .y(function(d) { return yScale(d.sales); })
+            .curve(d3.curveMonotoneX); // Smooth curve
+
+        // ── Draw the line ────────────────────────────────
+        chart.append("path")
+            .datum(data)              // Bind the entire array as one datum
+            .attr("class", "line-path")
+            .attr("d", line);         // Generate the path string
+
+        // ── Draw dots at each data point ─────────────────
+        chart.selectAll("circle")
+            .data(data)
+            .enter()
+            .append("circle")
+            .attr("class", "dot")
+            .attr("cx", function(d) { return xScale(d.month); })
+            .attr("cy", function(d) { return yScale(d.sales); })
+            .attr("r", 5);
+
+        // ── Add value labels at each point ───────────────
+        chart.selectAll("text.value")
+            .data(data)
+            .enter()
+            .append("text")
+            .attr("x", function(d) { return xScale(d.month); })
+            .attr("y", function(d) { return yScale(d.sales) - 12; })
+            .attr("text-anchor", "middle")
+            .attr("font-size", "11px")
+            .attr("fill", "#555")
+            .text(function(d) { return d.sales; });
+    </script>
+
+</body>
+</html>

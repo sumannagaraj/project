@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Experiment 8 – Tooltips on Hover</title>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            background: #f5f5f5;
+            padding: 20px;
+        }
+        h1 { color: #333; }
+        svg { background: #fff; border: 1px solid #ccc; }
+
+        /* Tooltip styling */
+        .tooltip {
+            position: absolute;
+            background: rgba(0, 0, 0, 0.85);
+            color: #fff;
+            padding: 8px 12px;
+            border-radius: 5px;
+            font-size: 13px;
+            pointer-events: none;      /* Don't block mouse events */
+            opacity: 0;                /* Hidden by default */
+            transition: opacity 0.2s;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Experiment 8: Tooltips on Hover</h1>
+    <p>Hover over the bars to see detailed data values</p>
+
+    <!-- Tooltip div (hidden by default) -->
+    <div class="tooltip" id="tooltip"></div>
+
+    <svg id="chart" width="600" height="400"></svg>
+
+    <script>
+        // ── Dataset ──────────────────────────────────────
+        var data = [
+            { city: "Mumbai",    population: 20.4 },
+            { city: "Delhi",     population: 18.6 },
+            { city: "Bangalore", population: 12.3 },
+            { city: "Chennai",   population: 10.9 },
+            { city: "Kolkata",   population: 14.8 },
+            { city: "Hyderabad", population: 9.7 }
+        ];
+
+        // ── Dimensions ───────────────────────────────────
+        var svgWidth = 600, svgHeight = 400;
+        var margin = { top: 20, right: 20, bottom: 50, left: 60 };
+        var width  = svgWidth - margin.left - margin.right;
+        var height = svgHeight - margin.top - margin.bottom;
+
+        var colors = ["#4CAF50", "#2196F3", "#FF9800", "#9C27B0", "#F44336", "#00BCD4"];
+
+        var svg = d3.select("#chart");
+        var chart = svg.append("g")
+            .attr("transform", "translate(" + margin.left + "," + margin.top + ")");
+
+        // ── Tooltip element ──────────────────────────────
+        var tooltip = d3.select("#tooltip");
+
+        // ── Scales ───────────────────────────────────────
+        var xScale = d3.scaleBand()
+            .domain(data.map(function(d) { return d.city; }))
+            .range([0, width])
+            .padding(0.3);
+
+        var yScale = d3.scaleLinear()
+            .domain([0, 25])
+            .range([height, 0]);
+
+        // ── Axes ─────────────────────────────────────────
+        chart.append("g")
+            .attr("transform", "translate(0," + height + ")")
+            .call(d3.axisBottom(xScale));
+
+        chart.append("g")
+            .call(d3.axisLeft(yScale).tickFormat(function(d) { return d + "M"; }));
+
+        // Y axis label
+        chart.append("text")
+            .attr("transform", "rotate(-90)")
+            .attr("x", -height / 2)
+            .attr("y", -45)
+            .attr("text-anchor", "middle")
+            .attr("font-size", "13px")
+            .text("Population (Millions)");
+
+        // ── Draw bars with tooltip events ────────────────
+        chart.selectAll("rect")
+            .data(data)
+            .enter()
+            .append("rect")
+            .attr("x", function(d) { return xScale(d.city); })
+            .attr("y", function(d) { return yScale(d.population); })
+            .attr("width", xScale.bandwidth())
+            .attr("height", function(d) { return height - yScale(d.population); })
+            .attr("fill", function(d, i) { return colors[i]; })
+            .attr("rx", 4)
+
+            // ── Mouse events for tooltip ─────────────────
+            .on("mouseover", function(event, d) {
+                // Show tooltip
+                tooltip
+                    .style("opacity", 1)
+                    .html(
+                        "<strong>" + d.city + "</strong><br>" +
+                        "Population: " + d.population + " Million"
+                    );
+
+                // Highlight the bar
+                d3.select(this)
+                    .attr("opacity", 0.7)
+                    .attr("stroke", "#333")
+                    .attr("stroke-width", 2);
+            })
+            .on("mousemove", function(event) {
+                // Move tooltip with mouse
+                tooltip
+                    .style("left", (event.pageX + 15) + "px")
+                    .style("top", (event.pageY - 30) + "px");
+            })
+            .on("mouseout", function() {
+                // Hide tooltip
+                tooltip.style("opacity", 0);
+
+                // Reset bar style
+                d3.select(this)
+                    .attr("opacity", 1)
+                    .attr("stroke", "none");
+            });
+    </script>
+
+</body>
+</html>

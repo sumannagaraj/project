@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Experiment 10 – Force-Directed Network Graph</title>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            background: #f5f5f5;
+            padding: 20px;
+        }
+        h1 { color: #333; }
+        svg { background: #fff; border: 1px solid #ccc; }
+        .link {
+            stroke: #999;
+            stroke-opacity: 0.6;
+            stroke-width: 2;
+        }
+        .node {
+            stroke: #fff;
+            stroke-width: 2;
+            cursor: grab;
+        }
+        .label {
+            font-size: 12px;
+            font-weight: bold;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Experiment 10: Network Graph</h1>
+    <p>Force-directed graph with nodes and links. Drag the nodes!</p>
+
+    <svg id="chart" width="700" height="500"></svg>
+
+    <script>
+        // ── Nodes (people / entities) ────────────────────
+        var nodes = [
+            { id: "Alice",   group: 1 },
+            { id: "Bob",     group: 1 },
+            { id: "Charlie", group: 2 },
+            { id: "Diana",   group: 2 },
+            { id: "Eve",     group: 3 },
+            { id: "Frank",   group: 3 },
+            { id: "Grace",   group: 1 },
+            { id: "Henry",   group: 2 }
+        ];
+
+        // ── Links (connections between nodes) ────────────
+        var links = [
+            { source: "Alice",   target: "Bob" },
+            { source: "Alice",   target: "Charlie" },
+            { source: "Bob",     target: "Diana" },
+            { source: "Charlie", target: "Diana" },
+            { source: "Eve",     target: "Frank" },
+            { source: "Frank",   target: "Alice" },
+            { source: "Grace",   target: "Alice" },
+            { source: "Grace",   target: "Bob" },
+            { source: "Henry",   target: "Charlie" },
+            { source: "Henry",   target: "Eve" }
+        ];
+
+        // ── Dimensions ───────────────────────────────────
+        var width = 700, height = 500;
+
+        // ── Color scale for groups ───────────────────────
+        var color = d3.scaleOrdinal()
+            .domain([1, 2, 3])
+            .range(["#4CAF50", "#2196F3", "#FF9800"]);
+
+        // ── Select SVG ───────────────────────────────────
+        var svg = d3.select("#chart");
+
+        // ── Create the force simulation ──────────────────
+        var simulation = d3.forceSimulation(nodes)
+            .force("link", d3.forceLink(links).id(function(d) { return d.id; }).distance(100))
+            .force("charge", d3.forceManyBody().strength(-300))  // Repulsion
+            .force("center", d3.forceCenter(width / 2, height / 2)) // Center
+            .force("collision", d3.forceCollide().radius(30));   // Prevent overlap
+
+        // ── Draw links (lines) ───────────────────────────
+        var link = svg.selectAll("line")
+            .data(links)
+            .enter()
+            .append("line")
+            .attr("class", "link");
+
+        // ── Draw nodes (circles) ─────────────────────────
+        var node = svg.selectAll("circle")
+            .data(nodes)
+            .enter()
+            .append("circle")
+            .attr("class", "node")
+            .attr("r", 20)
+            .attr("fill", function(d) { return color(d.group); })
+            .call(d3.drag()                // Enable dragging
+                .on("start", dragStarted)
+                .on("drag", dragged)
+                .on("end", dragEnded)
+            );
+
+        // ── Draw labels ──────────────────────────────────
+        var label = svg.selectAll("text")
+            .data(nodes)
+            .enter()
+            .append("text")
+            .attr("class", "label")
+            .attr("text-anchor", "middle")
+            .attr("dy", 4)
+            .text(function(d) { return d.id; });
+
+        // ── Update positions on each tick ─────────────────
+        simulation.on("tick", function() {
+            link
+                .attr("x1", function(d) { return d.source.x; })
+                .attr("y1", function(d) { return d.source.y; })
+                .attr("x2", function(d) { return d.target.x; })
+                .attr("y2", function(d) { return d.target.y; });
+
+            node
+                .attr("cx", function(d) { return d.x; })
+                .attr("cy", function(d) { return d.y; });
+
+            label
+                .attr("x", function(d) { return d.x; })
+                .attr("y", function(d) { return d.y; });
+        });
+
+        // ── Drag functions ───────────────────────────────
+        function dragStarted(event, d) {
+            if (!event.active) simulation.alphaTarget(0.3).restart();
+            d.fx = d.x;  // Fix position
+            d.fy = d.y;
+        }
+
+        function dragged(event, d) {
+            d.fx = event.x;
+            d.fy = event.y;
+        }
+
+        function dragEnded(event, d) {
+            if (!event.active) simulation.alphaTarget(0);
+            d.fx = null;  // Release position
+            d.fy = null;
+        }
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Experiment 3 – Static Bar Chart</title>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            background: #f5f5f5;
+            padding: 20px;
+        }
+        h1 { color: #333; }
+        svg { background: #fff; border: 1px solid #ccc; }
+    </style>
+</head>
+<body>
+
+    <h1>Experiment 3: Static Bar Chart</h1>
+    <p>A bar chart with custom colors, widths, and spacing</p>
+
+    <svg id="chart" width="600" height="400"></svg>
+
+    <script>
+        // ── Dataset ──────────────────────────────────────
+        var data = [
+            { label: "HTML",       value: 80 },
+            { label: "CSS",        value: 65 },
+            { label: "JavaScript", value: 90 },
+            { label: "Python",     value: 75 },
+            { label: "Java",       value: 60 }
+        ];
+
+        // ── Chart dimensions ─────────────────────────────
+        var svgWidth  = 600;
+        var svgHeight = 400;
+        var margin    = { top: 20, right: 20, bottom: 40, left: 50 };
+        var chartWidth  = svgWidth - margin.left - margin.right;
+        var chartHeight = svgHeight - margin.top - margin.bottom;
+
+        // ── Color palette for bars ───────────────────────
+        var colors = ["#4CAF50", "#2196F3", "#FF9800", "#9C27B0", "#F44336"];
+
+        // ── Select SVG and create a group with margins ───
+        var svg = d3.select("#chart");
+        var chart = svg.append("g")
+            .attr("transform", "translate(" + margin.left + "," + margin.top + ")");
+
+        // ── Create X scale (band scale for categories) ───
+        var xScale = d3.scaleBand()
+            .domain(data.map(function(d) { return d.label; }))
+            .range([0, chartWidth])
+            .padding(0.3);  // Spacing between bars (0 to 1)
+
+        // ── Create Y scale (linear for values) ───────────
+        var yScale = d3.scaleLinear()
+            .domain([0, 100])   // Data range
+            .range([chartHeight, 0]); // SVG range (inverted because SVG y goes down)
+
+        // ── Draw the bars ────────────────────────────────
+        chart.selectAll("rect")
+            .data(data)
+            .enter()
+            .append("rect")
+            .attr("x", function(d) { return xScale(d.label); })
+            .attr("y", function(d) { return yScale(d.value); })
+            .attr("width", xScale.bandwidth())  // Bar width
+            .attr("height", function(d) { return chartHeight - yScale(d.value); })
+            .attr("fill", function(d, i) { return colors[i]; })
+            .attr("rx", 4);  // Rounded corners
+
+        // ── Add value labels on top of bars ──────────────
+        chart.selectAll("text")
+            .data(data)
+            .enter()
+            .append("text")
+            .attr("x", function(d) { return xScale(d.label) + xScale.bandwidth() / 2; })
+            .attr("y", function(d) { return yScale(d.value) - 5; })
+            .attr("text-anchor", "middle")
+            .attr("font-size", "14px")
+            .attr("font-weight", "bold")
+            .text(function(d) { return d.value; });
+
+        // ── Add X axis ───────────────────────────────────
+        chart.append("g")
+            .attr("transform", "translate(0," + chartHeight + ")")
+            .call(d3.axisBottom(xScale));
+
+        // ── Add Y axis ───────────────────────────────────
+        chart.append("g")
+            .call(d3.axisLeft(yScale));
+    </script>
+
+</body>
+</html>

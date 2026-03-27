@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Experiment 7 – Scatter Plot</title>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            background: #f5f5f5;
+            padding: 20px;
+        }
+        h1 { color: #333; }
+        svg { background: #fff; border: 1px solid #ccc; }
+        .dot {
+            fill: #2196F3;
+            stroke: #fff;
+            stroke-width: 1.5;
+            opacity: 0.8;
+        }
+        .dot:hover {
+            fill: #FF5722;
+            opacity: 1;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Experiment 7: Scatter Plot</h1>
+    <p>Displaying two-dimensional data points (Study Hours vs Marks)</p>
+
+    <svg id="chart" width="600" height="450"></svg>
+
+    <script>
+        // ── Two-dimensional data (x, y) ──────────────────
+        var data = [
+            { hours: 1, marks: 20 },
+            { hours: 2, marks: 35 },
+            { hours: 3, marks: 45 },
+            { hours: 4, marks: 55 },
+            { hours: 5, marks: 60 },
+            { hours: 6, marks: 68 },
+            { hours: 7, marks: 75 },
+            { hours: 8, marks: 82 },
+            { hours: 9, marks: 88 },
+            { hours: 10, marks: 95 }
+        ];
+
+        // ── Dimensions ───────────────────────────────────
+        var svgWidth = 600, svgHeight = 450;
+        var margin = { top: 30, right: 30, bottom: 60, left: 60 };
+        var width  = svgWidth - margin.left - margin.right;
+        var height = svgHeight - margin.top - margin.bottom;
+
+        var svg = d3.select("#chart");
+        var chart = svg.append("g")
+            .attr("transform", "translate(" + margin.left + "," + margin.top + ")");
+
+        // ── X Scale ──────────────────────────────────────
+        var xScale = d3.scaleLinear()
+            .domain([0, 12])     // Study hours range
+            .range([0, width]);
+
+        // ── Y Scale ──────────────────────────────────────
+        var yScale = d3.scaleLinear()
+            .domain([0, 100])    // Marks range
+            .range([height, 0]);
+
+        // ── X Axis ───────────────────────────────────────
+        chart.append("g")
+            .attr("transform", "translate(0," + height + ")")
+            .call(d3.axisBottom(xScale).ticks(12));
+
+        // X axis label
+        chart.append("text")
+            .attr("x", width / 2)
+            .attr("y", height + 45)
+            .attr("text-anchor", "middle")
+            .attr("font-size", "14px")
+            .text("Study Hours");
+
+        // ── Y Axis ───────────────────────────────────────
+        chart.append("g")
+            .call(d3.axisLeft(yScale));
+
+        // Y axis label
+        chart.append("text")
+            .attr("transform", "rotate(-90)")
+            .attr("x", -height / 2)
+            .attr("y", -45)
+            .attr("text-anchor", "middle")
+            .attr("font-size", "14px")
+            .text("Marks Obtained");
+
+        // ── Grid lines (for better readability) ──────────
+        chart.append("g")
+            .attr("class", "grid")
+            .attr("transform", "translate(0," + height + ")")
+            .call(d3.axisBottom(xScale).ticks(12).tickSize(-height).tickFormat(""))
+            .selectAll("line")
+            .attr("stroke", "#eee");
+
+        chart.append("g")
+            .attr("class", "grid")
+            .call(d3.axisLeft(yScale).ticks(10).tickSize(-width).tickFormat(""))
+            .selectAll("line")
+            .attr("stroke", "#eee");
+
+        // ── Draw data points (circles) ───────────────────
+        chart.selectAll("circle")
+            .data(data)
+            .enter()
+            .append("circle")
+            .attr("class", "dot")
+            .attr("cx", function(d) { return xScale(d.hours); })
+            .attr("cy", function(d) { return yScale(d.marks); })
+            .attr("r", 8);  // Circle radius
+
+        // ── Add labels next to each point ────────────────
+        chart.selectAll("text.point-label")
+            .data(data)
+            .enter()
+            .append("text")
+            .attr("class", "point-label")
+            .attr("x", function(d) { return xScale(d.hours) + 12; })
+            .attr("y", function(d) { return yScale(d.marks) + 4; })
+            .attr("font-size", "11px")
+            .attr("fill", "#555")
+            .text(function(d) { return "(" + d.hours + ", " + d.marks + ")"; });
+
+        // ── Title ────────────────────────────────────────
+        chart.append("text")
+            .attr("x", width / 2)
+            .attr("y", -10)
+            .attr("text-anchor", "middle")
+            .attr("font-size", "16px")
+            .attr("font-weight", "bold")
+            .text("Study Hours vs Marks");
+    </script>
+
+</body>
+</html>
